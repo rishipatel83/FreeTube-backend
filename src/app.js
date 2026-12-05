@@ -19,10 +19,13 @@ app.use(cookieParser());
 
 // routes import 
 import userRouter from "./routes/user.routes.js"
+import healthRouter from "./routes/healthcheck.routes.js"
 
 
 // routes declaration
 app.use("/api/v1/users", userRouter)
+
+app.use("/api/v1", healthRouter)
 
 
 export { app };
