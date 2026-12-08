@@ -1,5 +1,4 @@
 import { v2 as cloudinary} from "cloudinary";
-import { log } from "console";
 import fs from "fs";
 
 // cloudinary.config({ 
@@ -19,17 +18,21 @@ console.log(cloudinary.config());
 const uploadCloudinary = async (localFilePath) => {
     try {
         if(!localFilePath) return null
+
         //* upload file on cloudinary
         const response = await cloudinary.uploader.upload(localFilePath, {
             resource_type: "auto"
         })
+        
         //* file has been uploaded successfully 
         // console.log("file has been uploaded on cloudinary", response.url)
         fs.unlinkSync(localFilePath)
+
         //* print the whole response we are getting from cloudinary
-        console.log("response from cloudinary", response)
+        // console.log("response from cloudinary", response)
         return response;
-    } catch (error) {
+    } 
+    catch (error) {
         fs.unlinkSync(localFilePath)
         return null
     }

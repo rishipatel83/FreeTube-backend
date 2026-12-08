@@ -4,6 +4,7 @@ import { User } from "../models/user.model.js"
 import { uploadCloudinary } from "../utils/cloudinary.js"
 import { ApiResponse } from "../utils/ApiResponse.js"
 import  jwt  from "jsonwebtoken"
+import { v2 as cloudinary } from "cloudinary";
 
 const generateAccessTokenAndRefreshToken = async(userId) =>{
     try {
@@ -68,7 +69,10 @@ const registerUser = asyncHandler(async (req, res) =>{
 
     const user = await User.create({
         fullName,
-        avatar: avatar.url,
+        avatar: {
+            url: avatar.url,
+            public_id: avatar.public_id
+        },
         coverImage: coverImage?.url || "",
         email,
         password,
@@ -271,26 +275,63 @@ const updateUserAvatar = asyncHandler(async (req, res)=>{
         throw new ApiError(400, "Avatar file is missing")
     }
 
-    const avatar = await uploadOnCloudinary(avatarLocalPath)
-    if(!avatar.url){
+    const newAvatar = await uploadCloudinary(avatarLocalPath)
+    if(!newAvatar.url){
         throw new ApiError(400, "Error while uploading avatar on cloudinary")
     }
 
-    //TODO: delete old image - assignment lec 18 04:15
+    //TODO: delete old image - assignment lec-18 04:15
 
-    const user = await User.findByIdAndUpdate(
-        req.user?._id,
-        {
-            $set: {
-                avatar: avatar.url
-            }
-        },
-        {new: true}
-    ).select("-password")
+    // find existing user
+    const oldUser = await User.findById(req.user?._id);
+    if(!oldUser){
+        await cloudinary.uploader.destroy(newAvatar.public_id);
+        throw new ApiError(404, "User not found");
+    }
+    
+    const oldPublicId = oldUser.avatar?.public_id;
 
+    let updatedUser;
+
+    try {
+        // update mongoDB with newAvatar
+        updatedUser = await User.findByIdAndUpdate(
+            req.user?._id,
+            {
+                $set: {
+                    avatar: {
+                        url: newAvatar.url,
+                        public_id: newAvatar.public_id
+                    }
+                }
+            },
+            {new: true}
+        ).select("-password -refreshToken")
+    } catch (error) {
+        // Database update failed: remove newly uploaded image
+        await cloudinary.uploader.destroy(newAvatar.public_id);
+        throw error;
+    }
+
+    // Delete old image after successfull DB update
+    if(oldPublicId){
+        try {
+            await cloudinary.uploader.destroy(oldPublicId);
+            console.log("Old Image deleted successfully")
+        } catch (error) {
+            console.error("Old avatar deletion failed : ", error)
+        }
+    }
+    
     return res
     .status(200)
-    .json(new ApiResponse(200, user, "avatar updated successfully"))
+    .json(
+        new ApiResponse(
+            200, 
+            updatedUser, 
+            "avatar updated successfully"
+        )
+    )
 })
 
 const updateUserCoverImage = asyncHandler(async (req, res)=>{
@@ -299,7 +340,7 @@ const updateUserCoverImage = asyncHandler(async (req, res)=>{
         throw new ApiError(400, "coverImage file is missing")
     }
 
-    const coverImage = await uploadOnCloudinary(coverImageLocalPath)
+    const coverImage = await uploadCloudinary(coverImageLocalPath)
     if(!coverImage.url){
         throw new ApiError(400, "Error while uploading coverImage on cloudinary")
     }
