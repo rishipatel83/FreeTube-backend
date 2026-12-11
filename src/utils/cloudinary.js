@@ -15,6 +15,32 @@ cloudinary.config({
 
 console.log(cloudinary.config());
 
+const extractPublicId = (fileUrl) => {
+    if (!fileUrl) return null
+    const parts = fileUrl.split("/upload/")
+    if (parts.length < 2) return null
+
+    // Strip optional version prefix (e.g., "v1712345678/") and file extension
+    const pathWithoutVersion = parts[1].replace(/^v\d+\//, "")
+    return pathWithoutVersion.replace(/\.[^/.]+$/, "")
+}
+
+const deleteFromCloudinary = async (fileUrl, resourceType = "image") => {
+    try {
+        const publicId = extractPublicId(fileUrl)
+        if(!publicId) return null
+
+        const response = await cloudinary.uploader.destroy(publicId, {
+            resource_type: resourceType
+        })
+
+        return response;
+    } catch (error) {
+        console.error("Failed to delete from Cloudinary", error)
+        return null
+    }
+}
+
 const uploadCloudinary = async (localFilePath) => {
     try {
         if(!localFilePath) return null
@@ -38,4 +64,4 @@ const uploadCloudinary = async (localFilePath) => {
     }
 }
 
-export { uploadCloudinary }
+export { uploadCloudinary, deleteFromCloudinary }
