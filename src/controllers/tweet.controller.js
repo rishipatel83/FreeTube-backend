@@ -29,7 +29,82 @@ const createTweet = asyncHandler(async (req, res) => {
 
 const getUserTweets = asyncHandler(async (req, res) => {
     // TODO: get user tweets
-    
+    const {userId} = req.params
+
+    if(!isValidObjectId(userId)){
+        throw new ApiError(400, "Invalid user ID")
+    }
+
+    const user = await User.findById(userId)
+
+    if(!user){
+        throw new ApiError(404, "User not found")
+    }
+
+    const tweets = await Tweet.aggregate([
+        {
+            $match:{
+                owner: new mongoose.Types.ObjectId(userId)
+            }
+        },
+        {
+            $lookup:{
+                from: "users",
+                localField: "owner",
+                foreignField: "_id",
+                as: "owner",
+                pipeline:[
+                    {
+                        $project:{
+                            username: 1,
+                            fullName: 1,
+                            avatar: 1
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            $lookup:{
+                from: "likes",
+                localField: "_id",
+                foreignField: "tweet",
+                as: "likes"
+            }
+        },
+        {
+            $addFields:{
+                likesCount: {$size: "$likes"},
+                owner: { $first: "$owner" },
+                isLiked:{
+                    $cond:{
+                        if: $in[req.user?._id, "$likes.likedBy"],
+                        then: true,
+                        else: false
+                    }
+                }
+            }
+        },
+        {
+            $sort:{
+                createdAt: -1
+            }
+        },
+        {
+            $project:{
+                content: 1,
+                owner: 1,
+                likesCount: 1,
+                isLiked: 1,
+                createdAt: 1
+            }
+        }
+    ])
+
+    return res
+        .status(200)
+        .json(new ApiResponse(200, tweets, 
+            tweets.length ? "User tweets fetched successfully" : "No tweets found for this user"))
 })
 
 const updateTweet = asyncHandler(async (req, res) => {
