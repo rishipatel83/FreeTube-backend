@@ -7,10 +7,29 @@ import {asyncHandler} from "../utils/asyncHandler.js"
 
 const createTweet = asyncHandler(async (req, res) => {
     //TODO: create tweet
+    const { content } = req.body;
+
+    if(!content.trim()){
+        throw new ApiError(400, "Tweet content is required")
+    }
+
+    const tweet = await Tweet.create({
+        content: content.trim(),
+        owner: req.user?._id
+    })
+
+    if(!tweet){
+        throw new ApiError(500, "Failed to create tweet")
+    }
+
+    return res
+        .status(201)
+        .json(new ApiResponse(201, tweet, "Tweet created successfully"))
 })
 
 const getUserTweets = asyncHandler(async (req, res) => {
     // TODO: get user tweets
+    
 })
 
 const updateTweet = asyncHandler(async (req, res) => {
