@@ -1,6 +1,7 @@
 import mongoose, { isValidObjectId } from "mongoose"
 import {Tweet} from "../models/tweet.model.js"
 import {User} from "../models/user.model.js"
+import { Like } from "../models/like.model.js"
 import {ApiError} from "../utils/ApiError.js"
 import {ApiResponse} from "../utils/ApiResponse.js"
 import {asyncHandler} from "../utils/asyncHandler.js"
@@ -174,7 +175,7 @@ const deleteTweet = asyncHandler(async (req, res) => {
     }
 
     // Note: Once you wire up the Like model, clean up orphaned likes here:
-    // await Like.deleteMany({ tweet: tweetId })
+    await Like.deleteMany({ tweet: tweetId })
 
     return res
         .status(200)

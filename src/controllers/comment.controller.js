@@ -1,6 +1,7 @@
 import mongoose,{ isValidObjectId } from "mongoose"
 import {Comment} from "../models/comment.model.js"
 import { Video } from "../models/video.model.js"
+import { Like } from "../models/like.model.js"
 import {ApiError} from "../utils/ApiError.js"
 import {ApiResponse} from "../utils/ApiResponse.js"
 import {asyncHandler} from "../utils/asyncHandler.js"
@@ -195,7 +196,7 @@ const deleteComment = asyncHandler(async (req, res) => {
     }
 
     // Note: Once you build the Like model/controller, clean up orphaned likes here:
-    // await Like.deleteMany({ comment: commentId })
+    await Like.deleteMany({ comment: commentId })
 
     return res
         .status(200)
